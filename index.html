@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>List Reverser</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #f2f4f7;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: auto;
+        }
+
+        h1 {
+            margin-bottom: 8px;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .columns {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .box {
+            background: white;
+            padding: 18px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .box h3 {
+            margin-top: 0;
+        }
+
+        textarea {
+            width: 100%;
+            height: 500px;
+            resize: vertical;
+            padding: 12px;
+            font-family: Consolas, monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #1877f2;
+        }
+
+        .count {
+            margin-top: 10px;
+            padding: 9px 12px;
+            background: #eef4ff;
+            border-radius: 6px;
+            color: #174ea6;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .buttons {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            border: none;
+            padding: 11px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .process {
+            background: #1877f2;
+            color: white;
+        }
+
+        .copy {
+            background: #28a745;
+            color: white;
+        }
+
+        .clear {
+            background: #dc3545;
+            color: white;
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        @media (max-width: 1000px) {
+            .columns {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Facebook Reel List Reverser</h1>
+    <div class="description">
+        Tempel list asli → urutan dibalik. Hasil Reel dan link Facebook Watch dibuat otomatis.
+    </div>
+
+    <div class="columns">
+
+        <!-- INPUT -->
+        <div class="box">
+            <h3>List Asli</h3>
+
+            <textarea id="input" placeholder="Contoh:
+
+1. https://www.facebook.com/reel/1430567/?s=fb_shorts_profile&stack_idx=0
+2. https://www.facebook.com/reel/205277/?s=fb_shorts_profile&stack_idx=0
+3. https://www.facebook.com/reel/2277553/?s=fb_shorts_profile&stack_idx=0"></textarea>
+
+            <div class="count" id="totalCount">Total list: 0</div>
+
+            <div class="buttons">
+                <button class="process" onclick="processList()">
+                    Balik & Proses
+                </button>
+
+                <button class="clear" onclick="clearAll()">
+                    Bersihkan
+                </button>
+            </div>
+        </div>
+
+
+        <!-- OUTPUT -->
+        <div class="box">
+            <h3>Hasil</h3>
+
+            <textarea id="output" readonly></textarea>
+
+            <div class="buttons">
+                <button class="copy" onclick="copyResult()">
+                    Copy Hasil
+                </button>
+            </div>
+        </div>
+
+        <!-- FACEBOOK WATCH OUTPUT -->
+        <div class="box">
+            <h3>Hasil Facebook Watch</h3>
+
+            <textarea id="watchOutput" readonly placeholder="Link Facebook Watch akan muncul di sini..."></textarea>
+
+            <div class="buttons">
+                <button class="copy" onclick="copyWatchResult()">
+                    Copy Watch
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+
+<script>
+
+function countReelLinks() {
+    const input = document.getElementById("input").value;
+    const lines = input.split(/\r?\n/);
+
+    return lines.filter(line => {
+        const match = line.match(/https?:\/\/[^\s]+/);
+        return match && /\/reel\/\d+/i.test(match[0]);
+    }).length;
+}
+
+function updateListCount() {
+    document.getElementById("totalCount").textContent =
+        "Total list: " + countReelLinks();
+}
+
+document.getElementById("input").addEventListener("input", updateListCount);
+
+
+function processList() {
+
+    updateListCount();
+    const input = document.getElementById("input").value;
+
+    // Ambil URL dari setiap baris, abaikan baris kosong dan nomor list.
+    let lines = input
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(line => line !== "");
+
+    let urls = [];
+
+    lines.forEach(line => {
+        const match = line.match(/https?:\/\/[^\s]+/);
+
+        if (match) {
+            // Hapus parameter setelah tanda tanya.
+            let url = match[0].split("?")[0].replace(/[),]+$/, "");
+            urls.push(url);
+        }
+    });
+
+    // Balik urutan list.
+    urls.reverse();
+
+    // Hasil Reel dengan nomor.
+    const reelResult = urls.map((url, index) => {
+        return (index + 1) + ". " + url;
+    });
+
+    document.getElementById("output").value = reelResult.join("\n");
+
+    // Ubah ID Reel menjadi link Facebook Watch.
+    // Contoh: /reel/123456/ -> https://www.facebook.com/watch/?v=123456
+    const watchResult = urls.map(url => {
+        const match = url.match(/\/reel\/(\d+)/i);
+        return match ? "https://www.facebook.com/watch/?v=" + match[1] : null;
+    }).filter(Boolean);
+
+    document.getElementById("watchOutput").value = watchResult.join("\n");
+}
+
+
+function copyResult() {
+
+    const output = document.getElementById("output").value;
+
+    if (!output.trim()) {
+        alert("Belum ada hasil.");
+        return;
+    }
+
+    // Hapus nomor di awal setiap baris saat dicopy
+    const cleanResult = output
+        .split(/\r?\n/)
+        .map(line => line.replace(/^\s*\d+\.\s*/, ""))
+        .join("\n");
+
+    navigator.clipboard.writeText(cleanResult)
+        .then(() => {
+            alert("Hasil berhasil di-copy tanpa nomor.");
+        })
+        .catch(() => {
+            const temp = document.createElement("textarea");
+            temp.value = cleanResult;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+
+            alert("Hasil berhasil di-copy tanpa nomor.");
+        });
+}
+
+
+
+function copyWatchResult() {
+    const output = document.getElementById("watchOutput").value;
+
+    if (!output.trim()) {
+        alert("Belum ada link Facebook Watch.");
+        return;
+    }
+
+    navigator.clipboard.writeText(output)
+        .then(() => {
+            alert("Link Facebook Watch berhasil di-copy.");
+        })
+        .catch(() => {
+            const temp = document.createElement("textarea");
+            temp.value = output;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+            alert("Link Facebook Watch berhasil di-copy.");
+        });
+}
+
+
+function clearAll() {
+
+    document.getElementById("input").value = "";
+    document.getElementById("output").value = "";
+    document.getElementById("watchOutput").value = "";
+    updateListCount();
+
+}
+
+</script>
+
+</body>
+</html>
